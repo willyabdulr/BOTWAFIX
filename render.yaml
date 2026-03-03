@@ -1,0 +1,17 @@
+# Render Blueprint – Bot WA (Background Worker)
+# https://render.com/docs/blueprint-spec
+# Deploy: hubungkan repo GitHub/GitLab ke Render, lalu pilih "Apply Render Blueprint".
+
+services:
+  - type: worker
+    name: botwa-fix
+    runtime: node
+    plan: free
+
+    buildCommand: npm install --legacy-peer-deps
+    startCommand: npm start
+
+    # Opsional: set Node.js 18+
+    envVars:
+      - key: NODE_VERSION
+        value: "18"
