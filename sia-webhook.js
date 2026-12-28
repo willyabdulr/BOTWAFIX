@@ -14,6 +14,7 @@ const {
 const pino = require('pino');
 const axios = require('axios');
 const qrcode = require('qrcode-terminal');
+const QRCode = require('qrcode');
 const fs = require('fs');
 const path = require('path');
 
@@ -24,9 +25,11 @@ const PORT = Number(process.env.PORT || process.env.WEBHOOK_PORT || 3001);
 const SESSION_PATH = process.env.SESSION_PATH || './session';
 const API_KEY = process.env.BOTWAFIX_API_KEY || '';
 const STATUS_WEBHOOK_URL = process.env.SIA_STATUS_WEBHOOK_URL || '';
+const QR_VIEW_TOKEN = process.env.QR_VIEW_TOKEN || '';
 
 let sock = null;
 let isConnected = false;
+let latestQr = null;
 
 function authorize(req, res, next) {
     if (!API_KEY) {
@@ -59,6 +62,31 @@ function normalizePhone(phone) {
     
     return number + '@s.whatsapp.net';
 }
+
+// Return the current WhatsApp QR as a real PNG. The separate token prevents
+// exposing the BOTWAFIX API key in a browser URL.
+app.get('/qr', async (req, res) => {
+    const token = req.get('x-qr-token') || req.query.token;
+    if (!QR_VIEW_TOKEN || token !== QR_VIEW_TOKEN) {
+        return res.status(401).json({ success: false, error: 'QR token tidak valid' });
+    }
+
+    if (!latestQr) {
+        return res.status(404).json({ success: false, error: 'QR belum tersedia atau WhatsApp sudah terhubung' });
+    }
+
+    try {
+        const image = await QRCode.toBuffer(latestQr, {
+            type: 'png',
+            width: 480,
+            margin: 2,
+            errorCorrectionLevel: 'M',
+        });
+        res.type('png').send(image);
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
 
 // Send WhatsApp message
 async function sendWhatsApp(phone, message) {
@@ -133,6 +161,7 @@ async function connectWhatsApp() {
             const { connection, lastDisconnect, qr } = update;
 
             if (qr) {
+                latestQr = qr;
                 console.log('\n[ QR CODE ] Scan WhatsApp > Perangkat tertaut > Tautkan perangkat\n');
                 qrcode.generate(qr, { small: true });
             }
@@ -155,6 +184,7 @@ async function connectWhatsApp() {
                     setTimeout(() => connectWhatsApp(), 5000);
                 }
             } else if (connection === 'open') {
+                latestQr = null;
                 log('✅ WhatsApp connected successfully!');
                 isConnected = true;
             }

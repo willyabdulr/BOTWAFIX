@@ -40,6 +40,7 @@ Create `.env` file (optional):
 WEBHOOK_PORT=3001
 SESSION_PATH=./session
 BOTWAFIX_API_KEY=replace-with-a-long-random-secret
+QR_VIEW_TOKEN=replace-with-a-separate-qr-view-token
 SIA_STATUS_WEBHOOK_URL=https://sia-akademik-production.up.railway.app/api/whatsapp/botwafix/status
 ```
 
@@ -94,6 +95,10 @@ WHATSAPP_PROVIDER=botwafix
 BOTWAFIX_WEBHOOK_URL=https://your-botwafix-domain.up.railway.app/webhook/attendance
 BOTWAFIX_API_KEY=the-same-secret-as-BOTWAFIX
 ```
+
+After deployment, open `https://your-botwafix-domain.up.railway.app/qr?token=QR_VIEW_TOKEN`
+to display the current WhatsApp QR as a clean image. Keep `QR_VIEW_TOKEN` private and
+remove or rotate it after linking the device.
 
 ### Troubleshooting
 
