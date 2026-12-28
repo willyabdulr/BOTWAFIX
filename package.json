@@ -4,19 +4,22 @@
   "description": "WhatsApp Bot Fixed",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node sia-webhook.js",
+    "start:bot": "node index.js"
   },
   "author": "User",
   "license": "MIT",
   "dependencies": {
     "@hapi/boom": "^10.0.0",
-    "@whiskeysockets/baileys": "6.6.0",
+    "@whiskeysockets/baileys": "^6.7.21",
     "archiver": "^6.0.1",
     "awesome-phonenumber": "^2.64.0",
     "axios": "^1.6.0",
+    "body-parser": "^2.4.0",
     "chalk": "^4.1.2",
     "cheerio": "^1.0.0-rc.12",
     "crypto": "^1.0.1",
+    "express": "^5.3.0",
     "figlet": "^1.5.2",
     "file-type": "^16.5.3",
     "fluent-ffmpeg": "^2.1.2",
