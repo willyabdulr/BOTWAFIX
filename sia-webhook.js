@@ -5,7 +5,12 @@
 
 const express = require('express');
 const bodyParser = require('body-parser');
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
+const {
+    default: makeWASocket,
+    useMultiFileAuthState,
+    DisconnectReason,
+    fetchLatestBaileysVersion,
+} = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const axios = require('axios');
 const qrcode = require('qrcode-terminal');
@@ -96,12 +101,30 @@ async function reportStatus(data, status, error = null) {
 async function connectWhatsApp() {
     try {
         const { state, saveCreds } = await useMultiFileAuthState(SESSION_PATH);
+
+        // WhatsApp frequently rejects old Web protocol versions. Fetch the
+        // current version before opening the socket so QR/login works on a
+        // fresh Railway deployment as well as after protocol updates.
+        let version;
+        try {
+            const latest = await fetchLatestBaileysVersion();
+            version = latest.version;
+            log('Using latest WhatsApp Web version', {
+                version,
+                isLatest: latest.isLatest,
+            });
+        } catch (versionError) {
+            log('Could not fetch latest WhatsApp Web version; using library default', {
+                error: versionError.message,
+            });
+        }
         
         sock = makeWASocket({
             auth: state,
             printQRInTerminal: false,
             logger: pino({ level: 'silent' }),
-            browser: ['SIA Akademik Bot', 'Chrome', '1.0.0']
+            browser: ['SIA Akademik Bot', 'Chrome', '1.0.0'],
+            ...(version ? { version } : {}),
         });
         
         sock.ev.on('creds.update', saveCreds);
@@ -115,8 +138,17 @@ async function connectWhatsApp() {
             }
             
             if (connection === 'close') {
-                const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
-                log('Connection closed. Reconnecting:', shouldReconnect);
+                const disconnectError = lastDisconnect?.error;
+                const statusCode = disconnectError?.output?.statusCode
+                    ?? disconnectError?.statusCode
+                    ?? null;
+                const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
+                log('Connection closed', {
+                    shouldReconnect,
+                    statusCode,
+                    error: disconnectError?.message || 'unknown',
+                    data: disconnectError?.data || disconnectError?.output?.payload || null,
+                });
                 isConnected = false;
                 
                 if (shouldReconnect) {
